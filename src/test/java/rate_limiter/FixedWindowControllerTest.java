@@ -2,23 +2,25 @@ package rate_limiter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 
-class RedisTestControllerTest {
+class FixedWindowControllerTest {
 
     @Test
     void shouldAllowRequestWhenCountIsBelowLimit() {
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        when(redisTemplate.execute(any(RedisCallback.class))).thenReturn(58L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
+                .thenReturn(58L);
 
-        RedisTestController controller = new RedisTestController(redisTemplate);
+        FixedWindowController controller = new FixedWindowController(redisTemplate);
 
-        RedisTestController.RateLimitResponse response = controller.checkRateLimit(new RedisTestController.RateLimitRequest("abc123"));
+        RateLimitResponse response = controller.checkRateLimit(new RateLimitRequest("abc123"));
 
         assertThat(response.allowed()).isTrue();
         assertThat(response.remaining()).isEqualTo(42L);
@@ -27,11 +29,12 @@ class RedisTestControllerTest {
     @Test
     void shouldRejectRequestWhenCountExceedsLimit() {
         StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
-        when(redisTemplate.execute(any(RedisCallback.class))).thenReturn(101L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
+                .thenReturn(101L);
 
-        RedisTestController controller = new RedisTestController(redisTemplate);
+        FixedWindowController controller = new FixedWindowController(redisTemplate);
 
-        RedisTestController.RateLimitResponse response = controller.checkRateLimit(new RedisTestController.RateLimitRequest("abc123"));
+        RateLimitResponse response = controller.checkRateLimit(new RateLimitRequest("abc123"));
 
         assertThat(response.allowed()).isFalse();
         assertThat(response.remaining()).isZero();
